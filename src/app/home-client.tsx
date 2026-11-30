@@ -16,6 +16,8 @@ type Project = {
   description: string;
   url?: string;
   icon?: string;
+  // Same product in another language/domain, linked under the description
+  alternate?: { label: string; url: string };
   // Reserved for future live demos (e.g. an embedded ChatDeIA chat)
   embed?: ReactNode;
 };
@@ -70,11 +72,15 @@ const projects: Project[] = [
     icon: "/icons/pokemon-survivors.png",
   },
   {
-    name: "Pace",
+    name: "Spotted Santa",
     description:
-      "A habit tracker for iOS that doesn't guilt-trip you. Build habits calmly, at your own pace.",
-    url: "https://apps.apple.com/br/app/pace-build-habits-calmly/id6757363838",
-    icon: "/icons/pace.png",
+      "Upload a photo of your living room and get a security-camera video of Santa leaving the presents.",
+    url: "https://spottedsanta.com",
+    icon: "/icons/spotted-santa.png",
+    alternate: {
+      label: "Também em português: Noel no Flagra",
+      url: "https://noelnoflagra.com.br",
+    },
   },
   {
     name: "Diário da Pílula",
@@ -82,6 +88,13 @@ const projects: Project[] = [
       "Birth control tracking that never lets a day slip: 100% web, no install, and a notification right when it's time. Built for my love, Gianna.",
     url: "https://diariodapilula.com.br",
     icon: "/icons/diariodapilula.png",
+  },
+  {
+    name: "Pace",
+    description:
+      "A habit tracker for iOS that doesn't guilt-trip you. Build habits calmly, at your own pace.",
+    url: "https://apps.apple.com/br/app/pace-build-habits-calmly/id6757363838",
+    icon: "/icons/pace.png",
   },
   {
     name: "SuaOraçãoDiária",
@@ -205,6 +218,17 @@ function ProjectItem({ project }: { project: Project }) {
         </a>
       ) : (
         body
+      )}
+      {project.alternate && (
+        <a
+          href={project.alternate.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          lang="pt-BR"
+          className="ml-8 mt-1 inline-block text-sm text-muted-foreground underline decoration-muted-foreground/40 underline-offset-4 transition-colors hover:text-foreground hover:decoration-foreground"
+        >
+          {project.alternate.label}
+        </a>
       )}
       {project.embed && <div className="mt-4">{project.embed}</div>}
     </div>
