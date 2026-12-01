@@ -2,27 +2,61 @@ import fs from "node:fs";
 import path from "node:path";
 
 const THOUGHTS_DIR = path.join(process.cwd(), "content", "thoughts");
+const PUBLIC_DIR = path.join(process.cwd(), "public");
 const WORDS_PER_MINUTE = 200;
+
+/** Artwork shown on the post's card and at the top of the post. */
+export type ThoughtCover = {
+  /** Public path, e.g. `/thoughts/my-post/cover.jpg`. */
+  src: string;
+  alt: string;
+  /** Attribution line shown at the end of the post. */
+  credit?: string;
+  /** CSS object-position that keeps the subject in frame when cropped. */
+  position?: string;
+};
 
 export type Thought = {
   slug: string;
   title: string;
   description: string;
   date: string;
+  cover: ThoughtCover | null;
   tags: string[];
   readingTimeMinutes: number;
   readingTimeText: string;
   draft: boolean;
 };
 
+/**
+ * What `npm run narrate -- <slug>` writes to
+ * `public/thoughts/<slug>/narration.json`, next to `narration.mp3`.
+ */
+export type NarrationTimings = {
+  /** Seconds. */
+  duration: number;
+  /** Entry `i` is when `<p data-p="i">` is read, in seconds. */
+  paragraphs: { start: number; end: number }[];
+};
+
+export type ThoughtNarration = NarrationTimings & {
+  /** Public path of the audio, e.g. `/thoughts/my-post/narration.mp3`. */
+  src: string;
+};
+
 export type ThoughtWithContent = Thought & {
   content: string;
+  narration: ThoughtNarration | null;
 };
 
 type FrontMatter = {
   title?: string;
   description?: string;
   date?: string;
+  cover?: string;
+  coverAlt?: string;
+  coverCredit?: string;
+  coverPosition?: string;
   tags?: string[] | string;
   draft?: boolean;
 };
@@ -157,21 +191,30 @@ function getDateValue(date: string) {
   return value ? value.getTime() : 0;
 }
 
-export function formatThoughtDate(date: string) {
-  const { value, isDateOnly } = parseDateInput(date);
-  if (!value) return date;
-  const options: Intl.DateTimeFormatOptions = {
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-  };
-  if (isDateOnly) {
-    options.timeZone = "UTC";
+/** A post is narrated when both files exist; otherwise the page shows no player. */
+function readNarration(slug: string): ThoughtNarration | null {
+  const directory = path.join(PUBLIC_DIR, "thoughts", slug);
+  const timingsPath = path.join(directory, "narration.json");
+
+  if (
+    !fs.existsSync(timingsPath) ||
+    !fs.existsSync(path.join(directory, "narration.mp3"))
+  ) {
+    return null;
   }
-  return new Intl.DateTimeFormat("en-US", options).format(value);
+
+  const timings: NarrationTimings = JSON.parse(
+    fs.readFileSync(timingsPath, "utf8"),
+  );
+
+  return { ...timings, src: `/thoughts/${slug}/narration.mp3` };
 }
 
-export function getThoughtBySlug(slug: string): ThoughtWithContent | null {
+/**
+ * Reads one post from disk. The metadata and the body come back separately so
+ * the listing can keep the former without carrying every post's text around.
+ */
+function loadThought(slug: string): { thought: Thought; content: string } | null {
   const safeSlug = slug.replace(/\.\./g, "").replace(/[\\/]/g, "");
   const fullPath = path.join(THOUGHTS_DIR, `${safeSlug}.md`);
 
@@ -192,37 +235,34 @@ export function getThoughtBySlug(slug: string): ThoughtWithContent | null {
     title: data.title,
     description: data.description,
     date: data.date,
+    cover: data.cover
+      ? {
+          src: data.cover,
+          alt: data.coverAlt ?? "",
+          credit: data.coverCredit,
+          position: data.coverPosition,
+        }
+      : null,
     tags: normalizeTags(data.tags),
     readingTimeMinutes: readingTime.minutes,
     readingTimeText: readingTime.text,
     draft: Boolean(data.draft),
   };
 
-  return {
-    ...thought,
-    content,
-  };
+  return { thought, content };
+}
+
+export function getThoughtBySlug(slug: string): ThoughtWithContent | null {
+  const loaded = loadThought(slug);
+  if (!loaded) return null;
+
+  const { thought, content } = loaded;
+  return { ...thought, content, narration: readNarration(thought.slug) };
 }
 
 export function getAllThoughts(): Thought[] {
-  const files = getThoughtFileNames();
-  const thoughts = files
-    .map((file) => {
-      const slug = formatSlug(file);
-      const thought = getThoughtBySlug(slug);
-      return thought;
-    })
-    .filter((thought): thought is ThoughtWithContent => Boolean(thought))
-    .map((thought) => {
-      const { content: _content, ...rest } = thought;
-      return rest;
-    })
+  return getThoughtFileNames()
+    .flatMap((file) => loadThought(formatSlug(file))?.thought ?? [])
     .filter(isPublished)
-    .sort((a, b) => {
-      const aTime = getDateValue(a.date);
-      const bTime = getDateValue(b.date);
-      return bTime - aTime;
-    });
-
-  return thoughts;
+    .sort((a, b) => getDateValue(b.date) - getDateValue(a.date));
 }

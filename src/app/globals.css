@@ -36,6 +36,13 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+  --color-faint: var(--faint);
+  --color-prose: var(--prose);
+  --color-hairline: var(--hairline);
+  --shadow-ring: var(--ring-shadow);
+  --shadow-ring-hover: var(--ring-shadow-hover);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -44,6 +51,9 @@
 
 :root {
   --radius: 0.625rem;
+  /* Stronger than the CSS keywords: motion that starts fast reads as responsive. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --theme-wave-light: #f5f5f5;
   --theme-wave-dark: #171717;
   --theme-wave-x: 50vw;
@@ -51,7 +61,7 @@
   --theme-wave-duration: 1100ms;
   --background: #f5f5f5;
   --foreground: #171717;
-  --card: #f5f5f5;
+  --card: #ffffff;
   --card-foreground: #171717;
   --popover: #f5f5f5;
   --popover-foreground: #171717;
@@ -60,7 +70,7 @@
   --secondary: #e5e5e5;
   --secondary-foreground: #171717;
   --muted: #e5e5e5;
-  --muted-foreground: #a3a3a3;
+  --muted-foreground: #737373;
   --accent: #e5e5e5;
   --accent-foreground: #171717;
   --destructive: #dc2626;
@@ -81,12 +91,19 @@
   --sidebar-border: #d4d4d4;
   --sidebar-ring: #a3a3a3;
   --tune-ok: #16a34a;
+  /* Tertiary text (dates, credits), long-form body text, and 1px separators. */
+  --faint: #a3a3a3;
+  --prose: #3f3f3f;
+  --hairline: #e2e2e2;
+  /* Surfaces sit on a translucent ring plus a soft shadow, not a solid border. */
+  --ring-shadow: 0 0 0 1px rgb(0 0 0 / 0.06), 0 1px 2px rgb(0 0 0 / 0.05), 0 12px 24px -16px rgb(0 0 0 / 0.16);
+  --ring-shadow-hover: 0 0 0 1px rgb(0 0 0 / 0.1), 0 2px 4px rgb(0 0 0 / 0.06), 0 18px 32px -16px rgb(0 0 0 / 0.24);
 }
 
 .dark {
   --background: #171717;
   --foreground: #f5f5f5;
-  --card: #262626;
+  --card: #1e1e1e;
   --card-foreground: #f5f5f5;
   --popover: #262626;
   --popover-foreground: #f5f5f5;
@@ -116,6 +133,11 @@
   --sidebar-border: #404040;
   --sidebar-ring: #a3a3a3;
   --tune-ok: #4ade80;
+  --faint: #6b6b6b;
+  --prose: #d0d0d0;
+  --hairline: #303030;
+  --ring-shadow: 0 0 0 1px rgb(255 255 255 / 0.08), 0 14px 28px -18px rgb(0 0 0 / 0.9);
+  --ring-shadow-hover: 0 0 0 1px rgb(255 255 255 / 0.16), 0 18px 34px -18px rgb(0 0 0 / 1);
 }
 
 @layer base {
@@ -127,72 +149,6 @@
   }
   html {
     view-transition-name: root;
-  }
-}
-
-@layer components {
-  .markdown {
-    @apply text-sm sm:text-base leading-7 text-foreground;
-  }
-
-  .markdown > * + * {
-    @apply mt-5;
-  }
-
-  .markdown h1 {
-    @apply text-3xl font-semibold tracking-tight mt-12;
-  }
-
-  .markdown h2 {
-    @apply text-2xl font-semibold tracking-tight mt-10;
-  }
-
-  .markdown h3 {
-    @apply text-xl font-semibold tracking-tight mt-8;
-  }
-
-  .markdown h4 {
-    @apply text-lg font-semibold tracking-tight mt-6;
-  }
-
-  .markdown p {
-    @apply text-muted-foreground;
-  }
-
-  .markdown a {
-    @apply text-foreground underline decoration-muted-foreground/60 underline-offset-4 hover:decoration-foreground;
-  }
-
-  .markdown ul {
-    @apply list-disc pl-6 text-muted-foreground;
-  }
-
-  .markdown ol {
-    @apply list-decimal pl-6 text-muted-foreground;
-  }
-
-  .markdown blockquote {
-    @apply border-l-2 border-muted pl-4 italic text-muted-foreground;
-  }
-
-  .markdown code {
-    @apply font-mono text-[0.9em] bg-muted px-1 py-0.5 rounded;
-  }
-
-  .markdown pre {
-    @apply bg-secondary text-foreground rounded-lg p-4 overflow-x-auto;
-  }
-
-  .markdown pre code {
-    @apply bg-transparent p-0;
-  }
-
-  .markdown hr {
-    @apply border-muted my-8;
-  }
-
-  .markdown img {
-    @apply rounded-lg border border-border max-w-full;
   }
 }
 
@@ -229,7 +185,7 @@
     background: currentColor;
     transform: scaleX(0);
     transform-origin: left;
-    transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition: transform 200ms var(--ease-out);
   }
 
   .link-underline::after {
@@ -238,22 +194,69 @@
     font-size: 0.9em;
     opacity: 0;
     transform: translateX(-0.35rem);
-    transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1), opacity 320ms ease;
+    transition: transform 200ms var(--ease-out), opacity 200ms ease;
   }
 
-  .link-underline:hover::before,
   .link-underline:focus-visible::before,
-  .group:hover .link-underline::before,
   .group:focus-visible .link-underline::before {
     transform: scaleX(1);
   }
 
-  .link-underline:hover::after,
   .link-underline:focus-visible::after,
-  .group:hover .link-underline::after,
   .group:focus-visible .link-underline::after {
     opacity: 1;
     transform: translateX(0);
+  }
+
+  /* Touch screens fire :hover on tap and leave it stuck, so hover motion is pointer-only. */
+  @media (hover: hover) and (pointer: fine) {
+    .link-underline:hover::before,
+    .group:hover .link-underline::before {
+      transform: scaleX(1);
+    }
+
+    .link-underline:hover::after,
+    .group:hover .link-underline::after {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    .folder-hover:hover .folder-lift {
+      filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.12)) drop-shadow(0 16px 18px rgb(0 0 0 / 0.22));
+    }
+
+    .folder-hover:hover .folder-img {
+      transform: scale(1.04);
+    }
+  }
+
+  /*
+   * Choreographed entrance. Each element sets --d (delay) and --y (travel): the
+   * lead moves first and furthest, support follows with less, decoration only
+   * fades (no --y). One entrance per container: never nest these.
+   */
+  .animate-rise {
+    animation: rise 600ms var(--ease-out) both;
+    animation-delay: var(--d, 0ms);
+  }
+
+  /* Folder-tab artwork (see components/folder-art.tsx). The shapes live in <FolderClipDefs />. */
+  .folder-clip {
+    clip-path: url(#folder);
+  }
+
+  .folder-clip-wide {
+    clip-path: url(#folder-wide);
+  }
+
+  /* clip-path cuts box-shadow off, so the shadow is a filter on a wrapper. */
+  .folder-lift {
+    filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.1)) drop-shadow(0 10px 12px rgb(0 0 0 / 0.14));
+    transition: filter 200ms ease;
+  }
+
+  .folder-img {
+    transition: transform 700ms var(--ease-out);
   }
 
   body.theme-wave::before {
@@ -302,9 +305,14 @@
     animation: none;
   }
 
-  .animate-enter {
+  .animate-enter,
+  .animate-rise {
     animation-name: enter-fade;
     animation-delay: 0ms;
+  }
+
+  .folder-img {
+    transition: none;
   }
 }
 
@@ -312,6 +320,13 @@
   from {
     opacity: 0;
     transform: translateY(10px);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--y, 0px));
   }
 }
 

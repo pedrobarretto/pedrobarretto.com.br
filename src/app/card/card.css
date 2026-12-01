@@ -1,0 +1,239 @@
+/* The business card. Everything inside is sized in --u (1px on the full 300px
+   card), so on a narrow phone the card shrinks as one piece, like a printed
+   card would, instead of reflowing and overflowing. */
+
+.bcard-stage {
+  display: grid;
+  place-items: center;
+  padding: 28px 0;
+  perspective: 1100px;
+}
+
+/* The tilt layer. card-client.tsx writes its transform while the pointer is
+   around; this declaration is the resting pose (and all there is without JS). */
+.bcard {
+  --w: min(300px, calc(100vw - 96px));
+  --u: calc(var(--w) / 300);
+  position: relative;
+  width: var(--w);
+  aspect-ratio: 5 / 7;
+  border-radius: calc(22 * var(--u));
+  transform-style: preserve-3d;
+  transform: rotateX(-3deg) rotateY(-7deg);
+  cursor: pointer;
+  /* Only the card swallows touch gestures; the page scrolls everywhere else. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  outline: none;
+}
+
+.bcard:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 6px;
+}
+
+/* The flip lives on its own layer so the 700ms turn never fights the
+   per-frame tilt written on .bcard. */
+.bcard-flip {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transition: transform 700ms var(--ease-in-out);
+}
+
+.bcard[data-flipped="true"] .bcard-flip {
+  transform: rotateY(180deg);
+}
+
+/* Always dark, whatever the site theme is. */
+.bcard-face {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  padding: calc(14 * var(--u)) calc(14 * var(--u)) calc(16 * var(--u));
+  border-radius: calc(22 * var(--u));
+  overflow: hidden;
+  isolation: isolate;
+  color: #f5f5f5;
+  background: #121212 radial-gradient(#242424 1px, transparent 1.4px) 0 0 / 6px 6px;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.1),
+    0 28px 54px -24px rgba(0, 0, 0, 0.6);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.bcard-front {
+  transform: rotateY(0deg);
+}
+
+.bcard-back {
+  transform: rotateY(180deg);
+  align-items: center;
+  justify-content: center;
+  gap: calc(16 * var(--u));
+  text-align: center;
+}
+
+/* Sheen. Both layers are larger than the face and get moved with a transform
+   (never background-position), so following the pointer stays on the
+   compositor. The transforms below are the resting position. */
+.bcard-holo,
+.bcard-glare {
+  position: absolute;
+  pointer-events: none;
+}
+
+.bcard-holo {
+  top: 0;
+  left: 0;
+  width: 300%;
+  height: 300%;
+  background: linear-gradient(
+    115deg,
+    transparent 36%,
+    rgba(255, 119, 115, 0.5) 42%,
+    rgba(255, 237, 95, 0.5) 46%,
+    rgba(168, 255, 95, 0.5) 50%,
+    rgba(131, 255, 247, 0.5) 54%,
+    rgba(120, 148, 255, 0.5) 58%,
+    rgba(216, 117, 255, 0.5) 62%,
+    transparent 68%
+  );
+  mix-blend-mode: color-dodge;
+  opacity: 0.2;
+  transform: translate(-19.33%, -40.83%);
+}
+
+.bcard-glare {
+  top: -50%;
+  left: -50%;
+  width: 200%;
+  height: 200%;
+  background: radial-gradient(circle closest-side, rgba(255, 255, 255, 0.22), transparent 40%);
+  mix-blend-mode: overlay;
+  transform: translate(-10.5%, 5.63%);
+}
+
+.bcard-photo {
+  position: relative;
+  flex-shrink: 0;
+  aspect-ratio: 16 / 9;
+  border-radius: calc(12 * var(--u));
+  overflow: hidden;
+  background: #1c1c1c;
+}
+
+.bcard-photo img {
+  object-fit: cover;
+  object-position: 50% 34%;
+}
+
+.bcard-now {
+  position: absolute;
+  right: calc(8 * var(--u));
+  bottom: calc(8 * var(--u));
+  padding: calc(4 * var(--u)) calc(8 * var(--u));
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  font-family: var(--font-mono);
+  font-size: calc(10 * var(--u));
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+
+.bcard-name {
+  margin-top: calc(14 * var(--u));
+  font-size: calc(21 * var(--u));
+  font-weight: 650;
+  letter-spacing: -0.026em;
+  line-height: 1.1;
+}
+
+.bcard-role {
+  margin-top: calc(4 * var(--u));
+  font-size: calc(12.5 * var(--u));
+  line-height: 1.4;
+  color: #a3a3a3;
+}
+
+.bcard-line {
+  margin: calc(12 * var(--u)) 0 0;
+  font-size: calc(12.5 * var(--u));
+  line-height: 1.5;
+  color: #d4d4d4;
+  text-wrap: pretty;
+}
+
+.bcard-rows {
+  margin: auto 0 0;
+  font-family: var(--font-mono);
+  font-size: calc(10.5 * var(--u));
+  line-height: 1.4;
+}
+
+.bcard-rows div {
+  display: flex;
+  justify-content: space-between;
+  gap: calc(10 * var(--u));
+  margin-top: calc(6 * var(--u));
+  padding-top: calc(6 * var(--u));
+  border-top: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.bcard-rows dt {
+  color: #8a8a8a;
+}
+
+.bcard-rows dd {
+  margin: 0;
+  font-weight: 500;
+}
+
+.bcard-qr {
+  box-sizing: border-box;
+  width: calc(140 * var(--u));
+  height: calc(140 * var(--u));
+  padding: calc(10 * var(--u));
+  border-radius: calc(12 * var(--u));
+  background: #ffffff;
+}
+
+.bcard-qr img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Reduced motion: the card keeps its resting pose (card-client.tsx stops
+   tracking the pointer) and the flip becomes a quick cross-fade. */
+@media (prefers-reduced-motion: reduce) {
+  .bcard-flip,
+  .bcard[data-flipped="true"] .bcard-flip {
+    transform: none;
+    transition: none;
+  }
+
+  .bcard-face {
+    transition: opacity 180ms ease;
+  }
+
+  .bcard-back {
+    transform: none;
+    opacity: 0;
+  }
+
+  .bcard[data-flipped="true"] .bcard-front {
+    opacity: 0;
+  }
+
+  .bcard[data-flipped="true"] .bcard-back {
+    opacity: 1;
+  }
+}

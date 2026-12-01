@@ -1,5 +1,5 @@
-import { audioContextConstructor } from "@/lib/audio-context";
-import { createPitchDetector, rootMeanSquare } from "@/lib/pitch";
+import { audioContextConstructor } from "./audio-context";
+import { createPitchDetector, rootMeanSquare } from "./pitch";
 
 /**
  * Microphone → filters → analyser → pitch, with the smoothing that stops a
@@ -13,8 +13,21 @@ const WINDOW_SIZE = 4096;
 const TARGET_RATE = 20_000;
 const DETECT_INTERVAL_MS = 40;
 
+/** The quietest window that can be a string at all, however silent the room. */
 const RMS_GATE = 0.004;
-const CLARITY_GATE = 0.9;
+/** A window has to be this many times louder than the room to be listened to (~10 dB). */
+const NOISE_RATIO = 3;
+/** Share of the gap the floor closes per pass when the room turns out quieter than believed. */
+const FLOOR_FALL = 0.5;
+/** Growth per pass towards a louder room: quick while idle (~10 dB/s)… */
+const FLOOR_RISE_IDLE = 1.05;
+/** …and a crawl (~1 dB/s) under a note, so a ringing string doesn't gate itself out. */
+const FLOOR_RISE_NOTE = 1.004;
+
+/** Periodicity a window needs before a note appears… */
+const CLARITY_TO_SHOW = 0.9;
+/** …and the lower bar a note already on screen is held to while it decays. */
+const CLARITY_TO_KEEP = 0.8;
 
 /** Readings kept for the median. Odd, and ~200 ms of history. */
 const HISTORY_SIZE = 5;
@@ -40,6 +53,28 @@ export type TunerEngine = {
 
 const median = (values: readonly number[]): number =>
   [...values].sort((a, b) => a - b)[values.length >> 1];
+
+/** Where the noise floor starts, and its lower bound: the level at which the fixed gate takes over. */
+export const QUIET_FLOOR = RMS_GATE / NOISE_RATIO;
+
+/**
+ * Follows the room's quiet level from one window's RMS to the next. It drops
+ * quickly, because a quieter window is proof the room is quieter, and climbs
+ * slowly, because a louder one may just be the guitar.
+ */
+export function trackNoiseFloor(floor: number, rms: number, showingNote: boolean): number {
+  const rise = showingNote ? FLOOR_RISE_NOTE : FLOOR_RISE_IDLE;
+  const next = rms < floor ? floor + (rms - floor) * FLOOR_FALL : Math.min(rms, floor * rise);
+  return Math.max(next, QUIET_FLOOR);
+}
+
+/** Loudness a window needs to be analysed: clear of the room, and never under the fixed gate. */
+export const loudnessGate = (noiseFloor: number): number =>
+  Math.max(RMS_GATE, noiseFloor * NOISE_RATIO);
+
+/** Clarity a reading needs: a note that is showing survives its decay, a new one has to earn it. */
+export const clarityGate = (showingNote: boolean): number =>
+  showingNote ? CLARITY_TO_KEEP : CLARITY_TO_SHOW;
 
 /** Largest power of two that still leaves us above TARGET_RATE. */
 const decimationFor = (sampleRate: number): number => {
@@ -130,6 +165,7 @@ export function createTunerEngine(onSample: (sample: TunerSample) => void): Tune
     let lastConfidentAt = 0;
     let lastDetectAt = 0;
     let released = true;
+    let noiseFloor = QUIET_FLOOR;
 
     /**
      * A reading more than a semitone from the current note is either a new
@@ -167,9 +203,11 @@ export function createTunerEngine(onSample: (sample: TunerSample) => void): Tune
       analyser.getFloatTimeDomainData(raw);
       for (let i = 0; i < WINDOW_SIZE; i += 1) decimated[i] = raw[i * decimation];
 
-      const reading = rootMeanSquare(decimated) >= RMS_GATE ? detect(decimated) : null;
+      const rms = rootMeanSquare(decimated);
+      noiseFloor = trackNoiseFloor(noiseFloor, rms, !released);
+      const reading = rms >= loudnessGate(noiseFloor) ? detect(decimated) : null;
 
-      if (reading && reading.clarity >= CLARITY_GATE) {
+      if (reading && reading.clarity >= clarityGate(!released)) {
         accept(reading.frequency);
         lastConfidentAt = now;
         released = false;

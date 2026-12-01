@@ -1,0 +1,210 @@
+/*
+ * Long-form typography for a post body: the HTML that lib/markdown.ts renders
+ * inside <div class="prose">. Plain CSS on the theme variables from
+ * globals.css.
+ */
+
+.prose {
+  font-size: 16.5px;
+  line-height: 1.75;
+  color: var(--prose);
+  overflow-wrap: break-word;
+}
+
+.prose > :first-child {
+  margin-top: 0;
+}
+
+.prose > :last-child {
+  margin-bottom: 0;
+}
+
+.prose p {
+  margin: 0 0 20px;
+  text-wrap: pretty;
+}
+
+/* Tracking tightens as the type grows; body text stays at 0. */
+.prose h1,
+.prose h2,
+.prose h3,
+.prose h4 {
+  margin: 36px 0 12px;
+  color: var(--foreground);
+  font-weight: 600;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.prose h1,
+.prose h2 {
+  font-size: 22px;
+  letter-spacing: -0.02em;
+}
+
+.prose h3 {
+  font-size: 18px;
+  letter-spacing: -0.014em;
+}
+
+.prose h4 {
+  font-size: 16.5px;
+  letter-spacing: -0.008em;
+}
+
+.prose strong {
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+.prose a {
+  color: var(--foreground);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--muted-foreground) 60%, transparent);
+  text-underline-offset: 4px;
+  transition: text-decoration-color 150ms ease;
+}
+
+.prose ul,
+.prose ol {
+  margin: 0 0 20px;
+  padding-left: 22px;
+}
+
+.prose ul {
+  list-style: disc;
+}
+
+.prose ol {
+  list-style: decimal;
+}
+
+.prose li {
+  margin: 6px 0;
+  padding-left: 4px;
+}
+
+.prose li::marker {
+  color: var(--faint);
+}
+
+.prose code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--hairline);
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 0.86em;
+}
+
+/* Long lines scroll inside the block; they never widen the page. */
+.prose pre {
+  margin: 26px 0;
+  padding: 14px 16px;
+  overflow-x: auto;
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: var(--ring-shadow);
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: var(--foreground);
+}
+
+.prose pre code {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  font-size: inherit;
+}
+
+.prose hr {
+  height: 1px;
+  margin: 34px 0;
+  border: 0;
+  background: var(--hairline);
+}
+
+/* The pull quote. */
+.prose blockquote {
+  margin: 30px 0;
+  padding-left: 18px;
+  border-left: 2px solid var(--foreground);
+  color: var(--foreground);
+  font-size: 21px;
+  line-height: 1.4;
+  letter-spacing: -0.016em;
+}
+
+.prose blockquote p {
+  margin: 0;
+  text-wrap: balance;
+}
+
+.prose blockquote p + p {
+  margin-top: 12px;
+}
+
+/* A card that breaks out of the column a little, on both sides. */
+.prose figure {
+  margin: 28px -14px;
+  padding: 14px 14px 12px;
+  border-radius: 18px;
+  background: var(--card);
+  box-shadow: var(--ring-shadow);
+}
+
+.prose img {
+  max-width: 100%;
+  height: auto;
+}
+
+.prose figure img {
+  display: block;
+  width: 100%;
+  border-radius: 8px;
+}
+
+.prose figcaption {
+  margin-top: 10px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--muted-foreground);
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* Excalidraw exports are dark strokes on transparent: flip them at night. */
+.dark .prose img.sketch {
+  filter: invert(1) hue-rotate(180deg);
+}
+
+/*
+ * Narration (see narration-player.tsx): `narrated` marks a post that has
+ * audio, `playing` is set while it plays and `speaking` on the paragraph being
+ * read. Only the colour moves, and only while playing: a transition that was
+ * always on would make these paragraphs lag behind a theme change.
+ */
+.prose.narrated > p[data-p] {
+  cursor: pointer;
+}
+
+.prose.playing > p[data-p] {
+  color: var(--faint);
+  transition: color 250ms ease;
+}
+
+.prose.playing > p[data-p].speaking {
+  color: var(--foreground);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .prose a:hover {
+    text-decoration-color: var(--foreground);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prose a,
+  .prose.playing > p[data-p] {
+    transition: none;
+  }
+}

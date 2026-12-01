@@ -48,6 +48,14 @@ export function noteFromId(id: NoteId): Note {
   return noteFromMidi((Number(match[2]) + 1) * 12 + index);
 }
 
+/** Where a frequency sits on the chromatic scale, as a fractional MIDI number. */
+export const midiFromFrequency = (frequency: number): number =>
+  A4_MIDI + 12 * Math.log2(frequency / A4_FREQUENCY);
+
+/** Signed distance in cents from `reference` to `frequency`. Negative = flat. */
+export const centsFrom = (frequency: number, reference: number): number =>
+  1200 * Math.log2(frequency / reference);
+
 export type NoteMatch = {
   readonly note: Note;
   /** Signed distance from the note, in cents. Negative = flat. */
@@ -59,7 +67,7 @@ export type NoteMatch = {
  * parked on a semitone boundary doesn't flicker between two names.
  */
 export function nearestNote(frequency: number, previous?: Note): NoteMatch {
-  const midi = A4_MIDI + 12 * Math.log2(frequency / A4_FREQUENCY);
+  const midi = midiFromFrequency(frequency);
   if (previous && Math.abs(midi - previous.midi) < 0.6) {
     return { note: previous, cents: (midi - previous.midi) * 100 };
   }
@@ -83,6 +91,12 @@ export const TUNINGS = [
 ] as const satisfies readonly Tuning[];
 
 export type TuningId = (typeof TUNINGS)[number]["id"];
+
+/** The six open strings of a tuning, thickest first. */
+export function tuningStrings(id: TuningId): readonly Note[] {
+  const tuning = TUNINGS.find((candidate) => candidate.id === id) ?? TUNINGS[0];
+  return tuning.strings.map(noteFromId);
+}
 
 /** ASCII "#" reads as a hash next to big type; swap it for the real sharp glyph. */
 export function displayName(name: NoteName): string {

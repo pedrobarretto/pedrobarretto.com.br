@@ -1,0 +1,450 @@
+/*
+ * The tuner panel. Plain CSS on the site's variables (no @apply in here).
+ * Motion rules for this page: it is used often and in a hurry, so only
+ * transform, opacity, colour and box-shadow animate, quickly, and the single
+ * decorative moment is the pulse when a string is confirmed.
+ */
+
+.tuner-panel {
+  /* One semitone on the tape. Ten ticks fit in it, so keep it a multiple of ten. */
+  --semitone: 130px;
+  border-radius: 22px;
+  background: var(--card);
+  box-shadow: var(--ring-shadow);
+  padding: 20px clamp(14px, 4%, 26px);
+  transition: box-shadow 200ms ease;
+}
+
+.tuner-panel[data-in-tune="true"] {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--tune-ok) 60%, transparent),
+    0 14px 30px -18px color-mix(in srgb, var(--tune-ok) 55%, transparent);
+}
+
+.tuner-goal {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+
+.tuner-goal b {
+  font-weight: 550;
+  color: var(--foreground);
+}
+
+.tuner-goal span:last-child {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- note tape ---------- */
+
+/* The edges fade through several stops: a two-stop gradient reads as a hard band. */
+.tuner-tape {
+  --fade: linear-gradient(
+    90deg,
+    transparent,
+    rgb(0 0 0 / 0.08) 5%,
+    rgb(0 0 0 / 0.32) 11%,
+    rgb(0 0 0 / 0.7) 17%,
+    #000 24%,
+    #000 76%,
+    rgb(0 0 0 / 0.7) 83%,
+    rgb(0 0 0 / 0.32) 89%,
+    rgb(0 0 0 / 0.08) 95%,
+    transparent
+  );
+  position: relative;
+  height: 84px;
+  margin-top: 18px;
+  overflow: hidden;
+  -webkit-mask-image: var(--fade);
+  mask-image: var(--fade);
+}
+
+/*
+ * Both moving layers are one semitone wide and sit with their left edge on the
+ * needle, so the script can place them with a percentage translate and never
+ * needs to know a pixel size. Nothing but their transform ever changes.
+ */
+.tuner-notes,
+.tuner-ticks {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: var(--semitone);
+  will-change: transform;
+}
+
+.tuner-notes {
+  top: 0;
+}
+
+.tuner-ticks {
+  height: 10px;
+}
+
+/* 10-cent ticks. Wide enough to cover the tape wherever the layer has slid to. */
+.tuner-ticks::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(-300% - 0.5px);
+  width: 700%;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--hairline) 0 1px,
+    transparent 1px calc(var(--semitone) / 10)
+  );
+}
+
+.tuner-note {
+  position: absolute;
+  bottom: 0;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  transform: translateX(-50%);
+  font-size: 17px;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: var(--faint);
+}
+
+.tuner-note::after {
+  content: "";
+  width: 1px;
+  height: 22px;
+  background: var(--faint);
+}
+
+.tuner-note small {
+  margin-left: 1px;
+  font-size: 11px;
+}
+
+.tuner-note[data-target="true"] {
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.tuner-note[data-target="true"]::after {
+  width: 2px;
+  background: var(--foreground);
+}
+
+/* The in-tune window, drawn to scale: four cents either side of the target. */
+.tuner-zone {
+  position: absolute;
+  bottom: 0;
+  width: 8%;
+  min-width: 10px;
+  height: 34px;
+  border-radius: 4px;
+  transform: translateX(-50%);
+  background: color-mix(in srgb, var(--tune-ok) 30%, transparent);
+}
+
+.tuner-needle {
+  position: absolute;
+  top: 4px;
+  bottom: 0;
+  left: 50%;
+  width: 3px;
+  margin-left: -1.5px;
+  border-radius: 3px;
+  background: var(--foreground);
+  transition:
+    background-color 200ms ease,
+    opacity 200ms ease;
+}
+
+.tuner-needle::before {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  width: 9px;
+  height: 9px;
+  margin-left: -4.5px;
+  border-radius: 50%;
+  background: inherit;
+}
+
+.tuner-needle[data-quiet="true"] {
+  opacity: 0.25;
+}
+
+.tuner-panel[data-in-tune="true"] .tuner-needle {
+  background: var(--tune-ok);
+}
+
+/* ---------- reading ---------- */
+
+.tuner-read {
+  margin-top: 18px;
+  text-align: center;
+}
+
+.tuner-big {
+  display: inline-block;
+  font-size: 68px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  transition: opacity 200ms ease;
+}
+
+.tuner-big[data-quiet="true"] {
+  opacity: 0.3;
+}
+
+.tuner-big small {
+  margin-left: 3px;
+  font-size: 21px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--muted-foreground);
+}
+
+.tuner-big[data-pop="true"] {
+  animation: tuner-pop 340ms var(--ease-out);
+}
+
+@keyframes tuner-pop {
+  40% {
+    transform: scale(1.06);
+  }
+}
+
+.tuner-cents {
+  margin-top: 10px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--muted-foreground);
+  transition: color 200ms ease;
+}
+
+.tuner-panel[data-in-tune="true"] .tuner-cents {
+  color: var(--tune-ok);
+}
+
+.tuner-hold {
+  width: 120px;
+  height: 3px;
+  margin: 12px auto 0;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--hairline);
+}
+
+/* Readings land every 40 ms; this short linear step joins them into one fill. */
+.tuner-hold i {
+  display: block;
+  height: 100%;
+  background: var(--tune-ok);
+  transform-origin: left;
+  transition: transform 80ms linear;
+}
+
+/* Tall enough for the longest sentence, so the panel never changes height. */
+.tuner-coach {
+  max-width: 32em;
+  min-height: 4.5em;
+  margin: 14px auto 0;
+  font-size: 14.5px;
+  line-height: 1.5;
+  text-wrap: balance;
+  color: var(--foreground);
+}
+
+.tuner-coach[data-quiet="true"] {
+  color: var(--muted-foreground);
+}
+
+@media (min-width: 480px) {
+  .tuner-coach {
+    min-height: 3em;
+  }
+}
+
+/* ---------- trace ---------- */
+
+.tuner-trace {
+  margin-top: 10px;
+  color: var(--muted-foreground);
+}
+
+.tuner-trace svg {
+  display: block;
+  width: 100%;
+  height: 46px;
+}
+
+.tuner-trace-labels {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--faint);
+}
+
+/* ---------- strings ---------- */
+
+.tuner-strings {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.tuner-string {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1px;
+  height: 54px;
+  border-radius: 13px;
+  font-size: 16px;
+  font-weight: 550;
+  color: var(--muted-foreground);
+  box-shadow: 0 0 0 1px var(--hairline);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 140ms var(--ease-out),
+    box-shadow 200ms ease,
+    color 200ms ease,
+    background-color 200ms ease;
+}
+
+.tuner-string small {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 400;
+  color: var(--faint);
+  transition: color 200ms ease;
+}
+
+.tuner-string:active {
+  transform: scale(0.95);
+}
+
+.tuner-string[data-state="target"] {
+  color: var(--foreground);
+  box-shadow: 0 0 0 1.5px var(--foreground);
+}
+
+.tuner-string[data-state="tuned"] {
+  color: var(--tune-ok);
+  background: color-mix(in srgb, var(--tune-ok) 10%, transparent);
+  box-shadow: 0 0 0 1.5px var(--tune-ok);
+}
+
+.tuner-string[data-state="tuned"] small {
+  color: var(--tune-ok);
+}
+
+.tuner-hint {
+  margin-top: 12px;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--faint);
+}
+
+/* ---------- controls under the panel ---------- */
+
+.tuner-mic {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 14px;
+  background: var(--primary);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--primary-foreground);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    transform 140ms var(--ease-out),
+    opacity 200ms ease;
+}
+
+.tuner-mic:active {
+  transform: scale(0.97);
+}
+
+.tuner-mic:disabled {
+  opacity: 0.6;
+}
+
+.tuner-pill {
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  color: var(--muted-foreground);
+  box-shadow: 0 0 0 1px var(--hairline);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 140ms var(--ease-out),
+    box-shadow 200ms ease,
+    color 200ms ease;
+}
+
+.tuner-pill:active {
+  transform: scale(0.97);
+}
+
+.tuner-pill[aria-pressed="true"] {
+  color: var(--foreground);
+  box-shadow: 0 0 0 1.5px var(--foreground);
+}
+
+.tuner-string:focus-visible,
+.tuner-pill:focus-visible,
+.tuner-mic:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* Touch screens fire :hover on tap and leave it stuck, so hover is pointer-only. */
+@media (hover: hover) and (pointer: fine) {
+  .tuner-string:hover,
+  .tuner-pill:hover {
+    color: var(--foreground);
+  }
+
+  .tuner-string[data-state="tuned"]:hover {
+    color: var(--tune-ok);
+  }
+
+  .tuner-mic:hover:not(:disabled) {
+    opacity: 0.9;
+  }
+}
+
+/* The tape still follows the pitch (that is the reading itself); nothing else moves. */
+@media (prefers-reduced-motion: reduce) {
+  .tuner-big[data-pop="true"] {
+    animation: none;
+  }
+
+  .tuner-hold i,
+  .tuner-string,
+  .tuner-pill,
+  .tuner-mic {
+    transition: none;
+  }
+}

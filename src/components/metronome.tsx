@@ -117,7 +117,7 @@ export function Metronome() {
   };
 
   return (
-    <section className="rounded-xl border border-border bg-card p-6 sm:p-8">
+    <section className="rounded-[22px] bg-card p-6 shadow-ring sm:p-8">
       <div className="flex items-baseline justify-between">
         <h2 className="text-sm font-medium text-foreground">Metronome</h2>
         <span className="font-mono text-xs text-muted-foreground">{tempoMarking(bpm)}</span>

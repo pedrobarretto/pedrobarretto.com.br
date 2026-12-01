@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Script from "next/script";
 import { Geist, Geist_Mono } from "next/font/google";
+import { FolderClipDefs } from "@/components/folder-art";
 import { ThemeProvider } from "@/lib/theme-context";
 import "./globals.css";
 
@@ -31,9 +32,24 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
+      <head>
+        {/*
+          The theme follows the visitor's clock, which the server can't know.
+          Setting the class before first paint stops night visitors from
+          seeing the light theme flash by (and every colour transition on the
+          page animating out of it). Same hours as getThemeForTime().
+        */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "var h=new Date().getHours();document.documentElement.classList.add(h>=7&&h<17?'light':'dark')",
+          }}
+        />
+      </head>
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
+        <FolderClipDefs />
         <ThemeProvider>
           {children}
         </ThemeProvider>

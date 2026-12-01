@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useRef } from "react";
 import { useTheme, getThemeForTime } from "@/lib/theme-context";
+import { audioContextConstructor } from "@/lib/audio-context";
 import { haptic } from "@/lib/haptics";
 
 const HOUR_MS = 3_600_000;
@@ -34,6 +35,65 @@ function themeForDate(date: Date): "light" | "dark" {
   return hour >= 7 && hour < 17 ? "light" : "dark";
 }
 
+// Easter egg: 04:40 on the clock is A = 440 Hz, the note guitars are tuned to.
+const A4_HZ = 440;
+const A4_SECONDS = 0.9;
+const A4_PEAK_GAIN = 0.12;
+/** If the browser takes longer than this to unlock audio, the moment has passed. */
+const A4_MAX_DELAY_MS = 300;
+
+let noteContext: AudioContext | null = null;
+let lastNoteAt = 0;
+
+/** True when a clock moving between the two instants (either way) shows 04:40. */
+function passesFourForty(fromMs: number, toMs: number): boolean {
+  const earliest = Math.min(fromMs, toMs);
+  const latest = Math.max(fromMs, toMs);
+  if (earliest === latest) return false;
+
+  const mark = new Date(earliest);
+  mark.setHours(4, 40, 0, 0);
+  if (mark.getTime() <= earliest) mark.setDate(mark.getDate() + 1);
+  return mark.getTime() <= latest;
+}
+
+/**
+ * One short, soft A4. Rate-limited to the length of the note, so wobbling
+ * back and forth across 04:40 doesn't stack notes on top of each other.
+ */
+function playA4() {
+  const now = performance.now();
+  if (now - lastNoteAt < A4_SECONDS * 1000) return;
+  const AudioContextCtor = audioContextConstructor();
+  if (!AudioContextCtor) return;
+  lastNoteAt = now;
+
+  haptic(12, true);
+  const context = (noteContext ??= new AudioContextCtor());
+
+  // Browsers keep audio suspended until a user gesture. resume() may only
+  // settle on a later gesture; by then the note would arrive out of nowhere.
+  void context
+    .resume()
+    .then(() => {
+      if (performance.now() - now > A4_MAX_DELAY_MS) return;
+
+      const start = context.currentTime;
+      const oscillator = context.createOscillator();
+      const gain = context.createGain();
+      oscillator.frequency.value = A4_HZ;
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(A4_PEAK_GAIN, start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + A4_SECONDS);
+      oscillator.connect(gain).connect(context.destination);
+      oscillator.start(start);
+      oscillator.stop(start + A4_SECONDS);
+    })
+    .catch(() => {
+      // The note is decorative — never let it break the clock
+    });
+}
+
 export function ClockTheme() {
   const { theme, setTheme, isManualOverride, setManualOverride } = useTheme();
   const [mounted, setMounted] = useState(false);
@@ -56,10 +116,16 @@ export function ClockTheme() {
   };
 
   // Move the scrubbed time and tick like a dial: one haptic per hour detent,
-  // stronger the further from now, and a double pulse at the day/night boundary
+  // stronger the further from now, and a double pulse at the day/night boundary.
+  // Sweeping past 04:40 also sounds an A4 (see playA4).
   const applyScrub = (offset: number) => {
+    const now = Date.now();
+    // Compared with the previous scrubbed time, not sampled: a drag moves
+    // several minutes per pixel and would otherwise step right over 04:40.
+    if (passesFourForty(now + offsetRef.current * HOUR_MS, now + offset * HOUR_MS)) playA4();
+
     setOffset(offset);
-    const nextTheme = themeForDate(new Date(Date.now() + offset * HOUR_MS));
+    const nextTheme = themeForDate(new Date(now + offset * HOUR_MS));
     setTheme(nextTheme);
 
     const detent = Math.round(offset);

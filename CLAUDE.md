@@ -8,40 +8,70 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 npm run dev      # Start dev server with Turbopack
 npm run build    # Production build
 npm run lint     # Run ESLint
+npm test         # Run the vitest suite (markdown, narration mapping, tuner)
 npm start        # Start production server
+npm run narrate -- <slug>   # Generate a post's narration (needs ElevenLabs keys in .env.local)
 ```
 
 ## Architecture
 
-This is a **Next.js 15 portfolio website** using the App Router pattern with React 19 and TypeScript.
+This is a **Next.js 15 portfolio website** using the App Router pattern with React 19 and TypeScript. It deploys to Vercel on every push to `main`.
 
 ### Project Structure
 
 ```
+content/thoughts/        # Blog posts, one markdown file each (the file name is the URL)
+public/
+├── previews/            # Landing-page captures shown in the project cards
+├── thoughts/<slug>/     # A post's cover, images, sketches and narration files
+└── icons/               # Project icons and social icons (committed by hand)
+scripts/narrate.ts       # ElevenLabs narration for a post
 src/
-├── app/              # Next.js App Router (layout.tsx, page.tsx, globals.css)
-├── components/       # React components
-│   ├── ui/           # shadcn-style base components (Button, Card, Badge)
-│   └── clock-theme.tsx  # Live clock with time-based theme switching
-└── lib/              # Utilities and context providers
-    └── theme-context.tsx  # Theme state management
+├── app/
+│   ├── page.tsx, home-client.tsx   # Home
+│   ├── thoughts/        # Writing index, post page, RSS feed
+│   ├── tuner/           # Guitar tuner (session.ts and coach.ts hold the pure logic)
+│   ├── card/            # 3D business card
+│   └── pace/            # Legal/support pages for the Pace app
+├── components/
+│   ├── folder-art.tsx   # The folder-tab artwork shape (tile and hero) + its clip paths
+│   ├── post-card.tsx    # A post as an art tile
+│   ├── home/            # Project card and home-only CSS
+│   ├── clock-theme.tsx  # Live clock with time-based theme switching
+│   └── ui/              # shadcn-style base components
+└── lib/
+    ├── projects.ts      # Project list: order, tint, preview mode
+    ├── thoughts.ts      # Reads posts, covers and narration from disk (server only)
+    ├── markdown.ts      # Hand-rolled markdown renderer (no MDX)
+    ├── pitch.ts, tuner-engine.ts, tuning.ts   # Tuner DSP and note maths
+    └── theme-context.tsx
 ```
 
 ### Design System
 
 **Layout**: Vertical centered container with `max-width: 640px`, responsive padding.
 
-**Color Scheme**:
-- Light theme: `#f5f5f5` (background), `#171717` (text), `#a3a3a3` (muted)
-- Dark theme: `#171717` (background), `#f5f5f5` (text), `#a3a3a3` (muted)
+**Color Scheme** (CSS variables in `globals.css`, light / dark):
+- Background `#f5f5f5` / `#171717`, text `#171717` / `#f5f5f5`
+- Cards `#ffffff` / `#1e1e1e`
+- Secondary text `--muted-foreground` `#737373` / `#a3a3a3`; tertiary `--faint`; long-form body `--prose`
 
-**Page Sections**:
-1. Header (name + clock/theme toggle)
-2. Bio description
-3. Projects section
-4. Thoughts section (blog posts)
-5. Cool Links section
-6. Footer (social links)
+**Rules of the house** (the owner's taste bar; the Emil Kowalski skills apply):
+- Surfaces use `shadow-ring` (a translucent ring plus a soft shadow), not solid borders.
+- Entrances use `.animate-rise` with `--d` (delay) and `--y` (travel): the lead moves first and furthest, one entrance per container, never a uniform stagger.
+- UI motion stays under 300ms, on transform/opacity only, with `ease-out` (a strong custom curve). No `transition-all`, no ease-in. Hover motion only on real pointers. Respect `prefers-reduced-motion`.
+- Press feedback on everything pressable (`active:scale-[0.97]`).
+- No how-to captions under interactive pieces, and no status line under the name: both were tried and rejected.
+- Co-located plain `.css` files for anything utilities can't express; only shared tokens go in `globals.css`.
+
+**Home sections**: header (photo avatar linking to `/card`, name, tuner note, clock) → bio → Writing (up to 3 post tiles) → Projects (4 fixed, the rest behind "Show all") → footer (Brazil time, social icons).
+
+### Writing a post
+
+1. Create `content/thoughts/<slug>.md` with front matter: `title`, `description` (shown as the opening line), `date` (`YYYY-MM-DD`), and optionally `cover`, `coverAlt`, `coverCredit`, `coverPosition`, `tags`, `draft`.
+2. Put the cover and images in `public/thoughts/<slug>/`.
+3. An image alone on a line becomes a figure; its quoted title is the caption. `.svg` images (Excalidraw exports with a transparent background) invert in the dark theme. `>` is a pull quote.
+4. Optional: `npm run narrate -- <slug>` writes `narration.mp3` and `narration.json`; a post with both gets the player.
 
 ### Theme System
 
@@ -52,7 +82,7 @@ The theme is controlled by a **live clock** (`ClockTheme` component) that:
   - **Dark mode**: 5:00 PM - 6:59 AM (hours 17-6)
 - Allows manual override by clicking (resets at next time boundary)
 
-Theme context in `src/lib/theme-context.tsx` manages state and applies CSS class on `<html>`.
+Theme context in `src/lib/theme-context.tsx` manages state and applies CSS class on `<html>`. A tiny inline script in `layout.tsx` sets the class before first paint so the page never flashes the wrong theme.
 
 ### Key Patterns
 
