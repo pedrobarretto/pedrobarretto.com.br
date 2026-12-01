@@ -1,9 +1,12 @@
 import fs from "node:fs";
 import path from "node:path";
+import { LANGS, type Lang } from "./i18n.ts";
 
 const THOUGHTS_DIR = path.join(process.cwd(), "content", "thoughts");
 const PUBLIC_DIR = path.join(process.cwd(), "public");
 const WORDS_PER_MINUTE = 200;
+/** `<slug>.md`: an original post. Translations are `<slug>.<lang>.md` beside it. */
+const ORIGINAL_FILE = /^[^.]+\.md$/;
 
 /** Artwork shown on the post's card and at the top of the post. */
 export type ThoughtCover = {
@@ -18,6 +21,10 @@ export type ThoughtCover = {
 
 export type Thought = {
   slug: string;
+  /** The language this copy of the post is in. */
+  lang: Lang;
+  /** Every language the post can be read in, the original (`en`) first. */
+  languages: Lang[];
   title: string;
   description: string;
   date: string;
@@ -67,10 +74,20 @@ function isDirectoryMissing() {
 
 function getThoughtFileNames() {
   if (isDirectoryMissing()) return [];
-  return fs
-    .readdirSync(THOUGHTS_DIR)
-    .filter((file) => file.endsWith(".md"))
-    .filter((file) => !file.startsWith("."));
+  return fs.readdirSync(THOUGHTS_DIR).filter((file) => ORIGINAL_FILE.test(file));
+}
+
+function thoughtFilePath(slug: string, lang: Lang) {
+  return path.join(THOUGHTS_DIR, lang === "en" ? `${slug}.md` : `${slug}.${lang}.md`);
+}
+
+/**
+ * Public folder of a post's files in one language: `/thoughts/<slug>` for the
+ * original, `/thoughts/<slug>/<lang>` for a translation (its sketches and
+ * narration). The cover is shared, so it stays in the original's folder.
+ */
+export function thoughtAssetsPath(slug: string, lang: Lang) {
+  return lang === "en" ? `/thoughts/${slug}` : `/thoughts/${slug}/${lang}`;
 }
 
 function parseFrontMatter(raw: string): { data: FrontMatter; content: string } {
@@ -192,8 +209,9 @@ function getDateValue(date: string) {
 }
 
 /** A post is narrated when both files exist; otherwise the page shows no player. */
-function readNarration(slug: string): ThoughtNarration | null {
-  const directory = path.join(PUBLIC_DIR, "thoughts", slug);
+function readNarration(slug: string, lang: Lang): ThoughtNarration | null {
+  const assets = thoughtAssetsPath(slug, lang);
+  const directory = path.join(PUBLIC_DIR, assets);
   const timingsPath = path.join(directory, "narration.json");
 
   if (
@@ -207,23 +225,38 @@ function readNarration(slug: string): ThoughtNarration | null {
     fs.readFileSync(timingsPath, "utf8"),
   );
 
-  return { ...timings, src: `/thoughts/${slug}/narration.mp3` };
+  return { ...timings, src: `${assets}/narration.mp3` };
+}
+
+function readThoughtFile(slug: string, lang: Lang) {
+  const fullPath = thoughtFilePath(slug, lang);
+  if (!fs.existsSync(fullPath)) return null;
+  return { fullPath, ...parseFrontMatter(fs.readFileSync(fullPath, "utf8")) };
 }
 
 /**
- * Reads one post from disk. The metadata and the body come back separately so
- * the listing can keep the former without carrying every post's text around.
+ * Reads one post from disk, in one language. The metadata and the body come
+ * back separately so the listing can keep the former without carrying every
+ * post's text around.
+ *
+ * A translation's front matter only needs what reads differently (title,
+ * description, coverAlt…): the rest (date, cover, tags, draft) comes from the
+ * original.
  */
-function loadThought(slug: string): { thought: Thought; content: string } | null {
-  const safeSlug = slug.replace(/\.\./g, "").replace(/[\\/]/g, "");
-  const fullPath = path.join(THOUGHTS_DIR, `${safeSlug}.md`);
+function loadThought(
+  slug: string,
+  lang: Lang,
+): { thought: Thought; content: string } | null {
+  const safeSlug = slug.replace(/[^\w-]/g, "");
+  const original = readThoughtFile(safeSlug, "en");
+  const translation = lang === "en" ? original : readThoughtFile(safeSlug, lang);
 
-  if (!fs.existsSync(fullPath)) {
+  if (!original || !translation) {
     return null;
   }
 
-  const raw = fs.readFileSync(fullPath, "utf8");
-  const { data, content } = parseFrontMatter(raw);
+  const { fullPath, content } = translation;
+  const data: FrontMatter = { ...original.data, ...translation.data };
 
   if (!data.title || !data.description || !data.date) {
     throw new Error(`Missing required front matter in ${fullPath}`);
@@ -232,6 +265,8 @@ function loadThought(slug: string): { thought: Thought; content: string } | null
   const readingTime = estimateReadingTime(content);
   const thought: Thought = {
     slug: safeSlug,
+    lang,
+    languages: LANGS.filter((item) => fs.existsSync(thoughtFilePath(safeSlug, item))),
     title: data.title,
     description: data.description,
     date: data.date,
@@ -252,17 +287,21 @@ function loadThought(slug: string): { thought: Thought; content: string } | null
   return { thought, content };
 }
 
-export function getThoughtBySlug(slug: string): ThoughtWithContent | null {
-  const loaded = loadThought(slug);
+export function getThoughtBySlug(
+  slug: string,
+  lang: Lang = "en",
+): ThoughtWithContent | null {
+  const loaded = loadThought(slug, lang);
   if (!loaded) return null;
 
   const { thought, content } = loaded;
-  return { ...thought, content, narration: readNarration(thought.slug) };
+  return { ...thought, content, narration: readNarration(thought.slug, lang) };
 }
 
+/** Every published post, newest first, in English (the original). */
 export function getAllThoughts(): Thought[] {
   return getThoughtFileNames()
-    .flatMap((file) => loadThought(formatSlug(file))?.thought ?? [])
+    .flatMap((file) => loadThought(formatSlug(file), "en")?.thought ?? [])
     .filter(isPublished)
     .sort((a, b) => getDateValue(b.date) - getDateValue(a.date));
 }

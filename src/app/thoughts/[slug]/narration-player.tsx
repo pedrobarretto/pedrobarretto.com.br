@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent, PointerEvent } from "react";
+import { POST_COPY, type Lang } from "@/lib/i18n";
 import type { ThoughtNarration } from "@/lib/thoughts";
 
 const SPEEDS = [1, 1.25, 1.5];
@@ -18,6 +19,8 @@ type NarrationPlayerProps = {
   narration: ThoughtNarration;
   /** Id of the element holding the post's `<p data-p>` paragraphs. */
   proseId: string;
+  /** The post's language, for the player's labels. */
+  lang: Lang;
 };
 
 /**
@@ -28,8 +31,9 @@ type NarrationPlayerProps = {
  * The post body is server-rendered HTML, so the paragraphs are reached through
  * the DOM instead of React state.
  */
-export function NarrationPlayer({ narration, proseId }: NarrationPlayerProps) {
+export function NarrationPlayer({ narration, proseId, lang }: NarrationPlayerProps) {
   const { src, duration, paragraphs } = narration;
+  const copy = POST_COPY[lang];
   const audioRef = useRef<HTMLAudioElement>(null);
   const fillRef = useRef<HTMLSpanElement>(null);
   const speakingRef = useRef<Element | null>(null);
@@ -156,7 +160,7 @@ export function NarrationPlayer({ narration, proseId }: NarrationPlayerProps) {
       <button
         type="button"
         onClick={togglePlay}
-        aria-label={playing ? "Pause narration" : "Play narration"}
+        aria-label={playing ? copy.pause : copy.play}
         className={`relative grid size-[34px] cursor-pointer place-items-center rounded-full bg-foreground text-background transition-transform duration-150 ease-out after:absolute after:-inset-1.5 active:scale-[0.97] motion-reduce:transition-none ${FOCUS_RING}`}
       >
         <svg viewBox="0 0 12 12" width="12" height="12" fill="currentColor" aria-hidden="true">
@@ -170,17 +174,17 @@ export function NarrationPlayer({ narration, proseId }: NarrationPlayerProps) {
 
       <div className="min-w-0">
         <span className="block truncate text-[13px] font-medium">
-          Listen to this post
+          {copy.listen}
         </span>
         {/* The track is 3px tall; the padding makes it comfortable to hit. */}
         <div
           role="slider"
           tabIndex={0}
-          aria-label="Narration position"
+          aria-label={copy.position}
           aria-valuemin={0}
           aria-valuemax={Math.round(duration)}
           aria-valuenow={elapsed}
-          aria-valuetext={`${formatTime(elapsed)} of ${formatTime(duration)}`}
+          aria-valuetext={`${formatTime(elapsed)} ${copy.of} ${formatTime(duration)}`}
           onKeyDown={handleSeekKey}
           onPointerDown={(event) => {
             event.currentTarget.setPointerCapture(event.pointerId);
@@ -210,7 +214,7 @@ export function NarrationPlayer({ narration, proseId }: NarrationPlayerProps) {
       <button
         type="button"
         onClick={cycleSpeed}
-        aria-label={`Playback speed: ${speed}×. Change speed`}
+        aria-label={`${copy.speed}: ${speed}×. ${copy.changeSpeed}`}
         className={`relative min-w-[34px] cursor-pointer rounded-full px-1.5 py-[5px] text-center font-mono text-[11px] text-muted-foreground tabular-nums shadow-[0_0_0_1px_var(--hairline)] transition-[transform,color] duration-150 ease-out after:absolute after:-inset-1.5 hover:text-foreground active:scale-[0.97] motion-reduce:transition-none ${FOCUS_RING}`}
       >
         {speed}×

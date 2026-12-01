@@ -43,6 +43,17 @@ Front matter:
 7. **Hand it over in Portuguese**: what the post covers, the cover and why, what you verified (with sources), and what you couldn't verify. **Do not publish until Pedro says so.**
 8. **Publish** when he approves: commit the post and its `public/thoughts/<slug>/` folder, then push to `main`. Vercel deploys on push.
 9. **Narrate** if he wants it (ask): `npm run narrate -- <slug>`. The ElevenLabs keys are in `.env.local`. It reads only the paragraphs (not headings, lists or the quote), takes a minute, and spends ElevenLabs credits on every run. Commit `narration.mp3` and `narration.json`. Run it again whenever the paragraphs change.
+10. **Translate** to Portuguese if he wants it (ask): see below.
+
+## The Portuguese version
+
+`content/thoughts/catch-the-wave.pt.md` is the reference.
+
+- **Brazilian Portuguese, same voice**: casual, first person, "você", "a gente" where it fits. Same paragraphs, headings, list, pull quote and links, in the same order. Don't add or drop ideas.
+- **Front matter**: only `title`, `description`, `coverAlt` and `coverCredit` ("… Domínio público."). The date, cover and tags come from the original.
+- **Dates and titles change between countries**: a film's Brazilian title and release date can differ from the US ones. Check them, or keep the wording vague ("estreia agora em dezembro").
+- **Sketches**: copy each SVG to `public/thoughts/<slug>/pt/` and replace the text inside its `<text>` elements (the embedded Excalifont has the accents). Portuguese runs longer: render it (`qlmanage`, on a copy with a padded square `viewBox`) and nudge a label's group `translate(...)` when it hits an arrow or the edge. Point the pt markdown at the `pt/` copies.
+- **Narration**: `npm run narrate -- <slug> --lang pt`, same voice. Commit the files in `pt/`.
 
 ## The cover
 

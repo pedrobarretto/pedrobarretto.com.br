@@ -2,10 +2,13 @@
  * Narrates a post with ElevenLabs:
  *
  *   npm run narrate -- <slug>
+ *   npm run narrate -- <slug> --lang pt
  *
- * Reads content/thoughts/<slug>.md and writes, in public/thoughts/<slug>/,
- * narration.mp3 and narration.json (when each paragraph is read). The post page
- * shows its player as soon as both files exist.
+ * Reads content/thoughts/<slug>.md (or its <slug>.<lang>.md translation) and
+ * writes, in public/thoughts/<slug>/ (or its <lang>/ folder), narration.mp3 and
+ * narration.json (when each paragraph is read). The post page shows its player
+ * as soon as both files exist. The multilingual model reads any language with
+ * the same voice.
  *
  * Needs ELEVENLABS_API_KEY and ELEVENLABS_VOICE_ID, from the environment or
  * .env.local. Run it again whenever the post's paragraphs change.
@@ -15,8 +18,10 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { parseArgs } from "node:util";
+import { isLang, LANGS } from "../src/lib/i18n.ts";
 import { getNarrationParagraphs } from "../src/lib/markdown.ts";
-import { getThoughtBySlug } from "../src/lib/thoughts.ts";
+import { getThoughtBySlug, thoughtAssetsPath } from "../src/lib/thoughts.ts";
 import type { NarrationTimings } from "../src/lib/thoughts.ts";
 
 const API_URL = "https://api.elevenlabs.io/v1/text-to-speech";
@@ -146,8 +151,12 @@ async function requestSpeech(text: string, apiKey: string, voiceId: string) {
 }
 
 async function main() {
-  const [slug] = process.argv.slice(2);
-  if (!slug) throw new Error("Usage: npm run narrate -- <slug>");
+  const {
+    positionals: [slug],
+    values: { lang = "en" },
+  } = parseArgs({ allowPositionals: true, options: { lang: { type: "string" } } });
+  if (!slug) throw new Error("Usage: npm run narrate -- <slug> [--lang pt]");
+  if (!isLang(lang)) throw new Error(`--lang must be one of: ${LANGS.join(", ")}`);
 
   const { ELEVENLABS_API_KEY: apiKey, ELEVENLABS_VOICE_ID: voiceId } = process.env;
   if (!apiKey || !voiceId) {
@@ -156,8 +165,11 @@ async function main() {
     );
   }
 
-  const thought = getThoughtBySlug(slug);
-  if (!thought) throw new Error(`No post at content/thoughts/${slug}.md`);
+  const thought = getThoughtBySlug(slug, lang);
+  if (!thought) {
+    const file = lang === "en" ? `${slug}.md` : `${slug}.${lang}.md`;
+    throw new Error(`No post at content/thoughts/${file}`);
+  }
 
   const paragraphs = getNarrationParagraphs(thought.content);
   if (paragraphs.length === 0) throw new Error("That post has no paragraphs to read.");
@@ -177,7 +189,11 @@ async function main() {
     });
   }
 
-  const directory = path.join(process.cwd(), "public", "thoughts", thought.slug);
+  const directory = path.join(
+    process.cwd(),
+    "public",
+    thoughtAssetsPath(thought.slug, lang),
+  );
   const timings = mergeTimings(parts);
   fs.mkdirSync(directory, { recursive: true });
   fs.writeFileSync(path.join(directory, "narration.mp3"), Buffer.concat(audio));
