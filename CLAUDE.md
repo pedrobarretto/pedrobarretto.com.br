@@ -21,6 +21,7 @@ This is a **Next.js 15 portfolio website** using the App Router pattern with Rea
 
 ```
 content/thoughts/        # Blog posts, one markdown file each (the file name is the URL)
+content/covers/          # Public-domain covers saved for future posts (not served)
 public/
 ├── previews/            # Landing-page captures shown in the project cards
 ├── thoughts/<slug>/     # A post's cover, images, sketches and narration files
@@ -67,6 +68,8 @@ src/
 **Home sections**: header (photo avatar linking to `/card`, name, tuner note, clock) → bio → Writing (up to 3 post tiles) → Projects (4 fixed, the rest behind "Show all") → footer (Brazil time, social icons).
 
 ### Writing a post
+
+The `write-post` skill (`.claude/skills/write-post/`) holds the voice, the cover search and the Excalidraw workflow. The mechanics:
 
 1. Create `content/thoughts/<slug>.md` with front matter: `title`, `description` (shown as the opening line), `date` (`YYYY-MM-DD`), and optionally `cover`, `coverAlt`, `coverCredit`, `coverPosition`, `tags`, `draft`.
 2. Put the cover and images in `public/thoughts/<slug>/`.
