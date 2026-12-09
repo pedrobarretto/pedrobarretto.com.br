@@ -22,6 +22,16 @@ export const FEATURED_PROJECT_COUNT = 4;
 /** In display order. */
 export const projects = [
   {
+    name: "Time de Bots",
+    description:
+      "Skill packs that turn your AI agent into a team: one makes videos, the other runs the routine.",
+    url: "https://timedebots.com.br",
+    icon: "/icons/timedebots.png",
+    preview: "/previews/timedebots.jpg",
+    tint: "#2456ff",
+    previewMode: "scroll",
+  },
+  {
     name: "ChatDeIA",
     description:
       "AI attendants that answer your customers on WhatsApp and your website, 24/7.",
