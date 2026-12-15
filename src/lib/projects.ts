@@ -53,6 +53,16 @@ export const projects = [
     previewPosition: "50% 58%",
   },
   {
+    name: "SharingMD",
+    description:
+      "A self-hosted MCP server to share memories, skills and MCPs across agents.",
+    url: "https://sharingmd.com/",
+    icon: "/icons/sharingmd.png",
+    preview: "/previews/sharingmd.jpg",
+    tint: "#ea4912",
+    previewMode: "scroll",
+  },
+  {
     name: "Spotted Santa",
     description:
       "A security-camera video of Santa leaving presents in your living room.",
